@@ -100,23 +100,31 @@ path above is the primary route.)
 
 - [x] Research complete (2026-08-03)
 - [x] `bench.py` added — measures load time, TTFT, tokens/s, peak RSS
-      (not yet run: model download + inference deferred by request, and
-      the tier0 GPU scan is still running; benchmark will contend with it)
-- [ ] Model downloaded + smoke-tested (deferred — do not run during the
-      tier0 GPU scan; interactive use is fine)
-- [ ] Benchmarks (tokens/s, memory footprint at 32k/128k ctx) — pending,
-      run with `.venv/bin/python bench.py` once the scan completes
+- [x] Model downloaded + tested (2026-08-03): Huihui Q2_K GGUF, 14 GB,
+      ~47 tok/s generation, 100% GPU. See "Token speed" above.
+- [x] ELI5 runbook (`docs/ELI5-RUNBOOK.md`) + `smoke_test.sh` for a
+      human operator; both verified working.
+- [ ] MLX 2-bit build (`majentik/...`) benchmark — optional follow-up;
+      the GGUF path is already measured and is the recommended one.
 
 ## Token speed
 
-Measured figures are pending (see Status). The relevant constraints:
+**Measured 2026-08-03** on this M1 Max (32 GB), Huihui Q2_K GGUF via
+Ollama with `OLLAMA_KV_CACHE_TYPE=q8_0 OLLAMA_FLASH_ATTENTION=1`:
 
-- mlx_lm is installed in `.venv` (Python 3.12 via uv), ready to go.
-- Download was started once (2026-08-03) and stopped by request after
-  ~45 MB — the HuggingFace cache is clean again; nothing is stored.
-- Expected ballpark (do NOT treat as measured): an M1 Max with 3B-active
-  MoE at 2-bit typically lands in the tens of tokens/s for generation;
-  the actual number goes in this section after `bench.py` runs once.
+| Metric | Value |
+|---|---|
+| Generation (eval) rate | **~47 tokens/s** (46.99–47.90 across runs) |
+| Prompt ingestion rate | 118–676 tokens/s (depends on prompt size) |
+| Model size in RAM | 14 GB, **100% GPU** (Metal), 32k context |
+| First-token latency | ~1 s after load (load itself ~0.2 s warm) |
+| 252-token essay | 5.66 s wall time |
+
+That's roughly 150–200 words per minute of streaming output — the model
+is not the bottleneck; human reading speed is.
+
+The `.venv` (mlx_lm) and `bench.py` remain available for the MLX 2-bit
+build (`majentik/...`) if you ever want to compare the two runtimes.
 
 ## Alternative: Huihui GGUF (Ollama-servable)
 

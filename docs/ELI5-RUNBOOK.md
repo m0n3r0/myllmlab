@@ -168,9 +168,10 @@ ollama run hf.co/huihui-ai/Huihui-Qwen3.6-35B-A3B-Claude-4.7-Opus-abliterated-MT
 - **It's a different model from the cloud DeepSeek you use in chat apps.**
   This one is a Qwen model fine-tuned to reason like Claude 4.7 Opus.
   Same idea, different brain.
-- **Speed expectation:** an M1 Max typically gives single-digit to
-  ~20 tokens/s on a 35B Q2_K. That's ~100-300 words per minute —
-  readable, not instant. Bigger models are slower; that's physics.
+- **Speed expectation:** measured on this exact Mac (M1 Max, 2026-08-03):
+  **~47 tokens/s** generation (~150-200 words per minute — about as fast
+  as you can read), prompt ingestion 118-676 tokens/s, 14 GB RAM, 100%
+  GPU. Bigger models are slower; that's physics.
 
 ---
 
