@@ -95,6 +95,21 @@ path above is the primary route.)
 ## Status
 
 - [x] Research complete (2026-08-03)
-- [ ] Model downloaded + smoke-tested (pending — do not run during the
+- [x] `bench.py` added — measures load time, TTFT, tokens/s, peak RSS
+      (not yet run: model download + inference deferred by request, and
+      the tier0 GPU scan is still running; benchmark will contend with it)
+- [ ] Model downloaded + smoke-tested (deferred — do not run during the
       tier0 GPU scan; interactive use is fine)
-- [ ] Benchmarks (tokens/s, memory footprint at 32k/128k ctx)
+- [ ] Benchmarks (tokens/s, memory footprint at 32k/128k ctx) — pending,
+      run with `.venv/bin/python bench.py` once the scan completes
+
+## Token speed
+
+Measured figures are pending (see Status). The relevant constraints:
+
+- mlx_lm is installed in `.venv` (Python 3.12 via uv), ready to go.
+- Download was started once (2026-08-03) and stopped by request after
+  ~45 MB — the HuggingFace cache is clean again; nothing is stored.
+- Expected ballpark (do NOT treat as measured): an M1 Max with 3B-active
+  MoE at 2-bit typically lands in the tens of tokens/s for generation;
+  the actual number goes in this section after `bench.py` runs once.
