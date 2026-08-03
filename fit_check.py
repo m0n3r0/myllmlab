@@ -14,18 +14,46 @@ import argparse
 TOTAL_GB = 32.0
 OS_RUNTIME_GB = 3.0   # macOS + mlx runtime + tokenizer + misc
 
-# ---- Model profile: Qwen3.6-35B-A3B (2-bit RotorQuant) ----
-# config.json values (verified 2026-08-03):
+# ---- Model profiles -------------------------------------------------------
+# config.json values (verified 2026-08-03) for Qwen3.6-35B-A3B:
 #   40 layers, full_attention_interval 4 -> 10 full-attention layers
 #   hidden 2048, num_kv_heads 2, head_dim 256
-MODEL = {
-    "name": "majentik/Qwen3.6-35B-A3B-RotorQuant-MLX-2bit",
-    "bits": 2,
-    "weights_gb": 11.74,          # HF tree total (README claims ~9 GB)
+_QWEN_ARCH = {
     "full_attn_layers": 10,
     "num_kv_heads": 2,
     "head_dim": 256,
 }
+
+MODELS = {
+    "mlx-2bit": {
+        "name": "majentik/Qwen3.6-35B-A3B-RotorQuant-MLX-2bit",
+        "bits": 2,
+        "weights_gb": 11.74,          # HF tree total (README claims ~9 GB)
+        **_QWEN_ARCH,
+    },
+    "hh-q2k": {
+        "name": "huihui-ai/Huihui-Qwen3.6-35B-A3B-Claude-4.7-Opus-"
+                "abliterated-MTP-GGUF (Q2_K)",
+        "bits": 2.75,                 # Q2_K effective bits
+        "weights_gb": 13.25,
+        **_QWEN_ARCH,
+    },
+    "hh-q3k": {
+        "name": "huihui-ai/Huihui-Qwen3.6-35B-A3B-Claude-4.7-Opus-"
+                "abliterated-MTP-GGUF (Q3_K)",
+        "bits": 3.5,                  # Q3_K effective bits
+        "weights_gb": 17.17,
+        **_QWEN_ARCH,
+    },
+    "hh-q4k": {
+        "name": "huihui-ai/Huihui-Qwen3.6-35B-A3B-Claude-4.7-Opus-"
+                "abliterated-MTP-GGUF (Q4_K)",
+        "bits": 4.5,                  # Q4_K effective bits
+        "weights_gb": 21.71,
+        **_QWEN_ARCH,
+    },
+}
+MODEL = MODELS["mlx-2bit"]
 
 
 def kv_per_token_bytes(m):
@@ -37,9 +65,20 @@ def main():
     ap.add_argument("--ctx", type=int, default=131072)
     ap.add_argument("--kv-bits", type=int, default=8,
                     help="KV cache quantization (16 = fp16, 8 = q8_0)")
+    ap.add_argument("--model", default="mlx-2bit",
+                    choices=sorted(MODELS),
+                    help="model profile: " + ", ".join(MODELS))
+    ap.add_argument("--list", action="store_true",
+                    help="list model profiles and exit")
     args = ap.parse_args()
 
-    m = MODEL
+    if args.list:
+        for key, m in MODELS.items():
+            print(f"  {key:9s} {m['name']}  ({m['bits']} bits, "
+                  f"{m['weights_gb']} GB)")
+        return 0
+
+    m = MODEL if args.model == "mlx-2bit" else MODELS[args.model]
     kv_b = kv_per_token_bytes(m)          # fp16 (2 bytes/element) per token
     kv_gb = kv_b * args.ctx / 1e9 * (args.kv_bits / 16)   # scale for q-bits
     total = m["weights_gb"] + kv_gb + OS_RUNTIME_GB

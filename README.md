@@ -113,3 +113,47 @@ Measured figures are pending (see Status). The relevant constraints:
 - Expected ballpark (do NOT treat as measured): an M1 Max with 3B-active
   MoE at 2-bit typically lands in the tens of tokens/s for generation;
   the actual number goes in this section after `bench.py` runs once.
+
+## Alternative: Huihui GGUF (Ollama-servable)
+
+Found via a Japanese local-AI recommendation post
+([@croudgoat, 2026-08-03](https://x.com/croudgoat/status/2084161547467899296)):
+`huihui-ai/Huihui-Qwen3.6-35B-A3B-Claude-4.7-Opus-abliterated-MTP-GGUF`
+(97,779 downloads). Same Qwen3.6-35B-A3B MoE base as the chosen MLX
+build, but:
+
+- Claude-4.7-Opus reasoning distillation
+- abliterated (refusal behavior removed)
+- MTP head (multi-token prediction — faster token generation)
+- **GGUF** format — runs on the already-installed Ollama, no MLX needed
+
+Sizes (verified from the HF tree) and fit at q8 KV cache, via
+`./fit_check.py --model hh-qXk`:
+
+| Profile | Effective bits | Weights | Total @32k ctx | Total @128k ctx | Fits 32 GB? |
+|---|---|---|---|---|---|
+| hh-q2k | 2.75 (Q2_K) | 13.25 GB | 16.59 GB | 17.59 GB | YES |
+| hh-q3k | 3.5 (Q3_K) | 17.17 GB | 20.51 GB | 21.51 GB | YES |
+| hh-q4k | 4.5 (Q4_K) | 21.71 GB | 25.05 GB | 26.05 GB | YES (tight) |
+
+Run it:
+
+```bash
+# Ollama (uses the KV-cache quantization path from the model card)
+OLLAMA_KV_CACHE_TYPE=q8_0 OLLAMA_FLASH_ATTENTION=1 ollama run \
+    hf.co/huihui-ai/Huihui-Qwen3.6-35B-A3B-Claude-4.7-Opus-abliterated-MTP-GGUF:Q2_K
+```
+
+Notes:
+
+- **Not a true 2-bit build.** Q2_K is ~2.75 effective bits — heavier than
+  the MLX 2-bit pick (11.74 GB). The trade is the Opus-reasoning
+  distillation + MTP speed + Ollama compatibility, for ~1.5 GB more.
+- **Abliterated** = refusal-removed. Fine to run locally; it is a
+  different use case from the clean Apache-2.0 MLX build. Check the
+  license (huihui-ai builds are typically llama.cpp-permissive, but
+  verify on the model card before redistribution).
+- Same deferral applies: nothing is downloaded or measured yet. The GPU
+  is free (tier0 scan stopped 2026-08-03 at 80.2%, checkpoint
+  `runs/tier0/scan.ckpt`), so download + benchmark can run whenever
+  you give the go-ahead.
