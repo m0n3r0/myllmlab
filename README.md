@@ -3,6 +3,10 @@
 Decision record: which 1-bit / 2-bit quantized LLM can run locally on this
 host **including KV cache**, and how to run it.
 
+> **New here? Start with the [ELI5 runbook](docs/ELI5-RUNBOOK.md)** — a
+> plain-language, step-by-step guide for a human operator (no jargon).
+> Commands below are the condensed version.
+
 ## Host
 
 | Property | Value |
