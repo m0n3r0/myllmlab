@@ -1,0 +1,100 @@
+# LLM Lab — 1-bit / 2-bit model selection for Apple M1 Max (32 GB)
+
+Decision record: which 1-bit / 2-bit quantized LLM can run locally on this
+host **including KV cache**, and how to run it.
+
+## Host
+
+| Property | Value |
+|---|---|
+| CPU | Apple M1 Max, 10 cores |
+| RAM | 32 GB unified memory |
+| GPU | 24-core integrated (Metal) |
+| OS | macOS 26.5 |
+| Disk free | ~287 GB |
+| Runner | Ollama 0.31.1 (already installed) |
+
+## Decision
+
+**Model: `majentik/Qwen3.6-35B-A3B-RotorQuant-MLX-2bit`** (HuggingFace)
+
+- **2-bit** affine weight quantization, group size 64 (the "RotorQuant" /
+  TurboQuant lineage; upstream llama.cpp/Ollama now handle KV-cache
+  quantization natively, the legacy fork is NOT required)
+- 35B total parameters, **3B active per token** (MoE) — 35B-class quality
+  at ~3B-class inference speed
+- Text-only (vision tower stripped) — smaller, no vision overhead
+- License: Apache-2.0
+- MLX-native (Apple Silicon), also servable via Ollama/llama.cpp
+- Updated 2026-07-20 (current as of 2026-08-03)
+
+## Why this one (and what was rejected)
+
+Searched HuggingFace + Ollama registry 2026-08-03 for every 1-bit/2-bit
+LLM candidate. Full table:
+
+| Model | Bits | Total size | Fits 32 GB? | Notes |
+|---|---|---|---|---|
+| **Qwen3.6-35B-A3B 2bit (chosen)** | 2 | ~9–11.7 GB | **YES** | 3B active MoE, Apache-2.0, current |
+| microsoft/bitnet-b1.58-2B-4T | 1.58 (ternary) | ~1.2 GB | YES | true 1-bit, but only 2B params — much weaker |
+| DeepSeek-V4-Flash-2bit-DQ | 2 | 96.5 GB | NO | real DeepSeek 2-bit, but ~10× over budget |
+| DeepSeek-V4-Flash-2bit-M-DQ | 2/8 mix | 106 GB | NO | same, larger |
+| Kimi-K3-2bit-UVMAX | 2 | ~700 GB (2.81T params) | NO | 2.81T params — physically impossible |
+| qwen3.5:122b-a10b q4 | 4 | 81.4 GB | NO | latest Qwen line has no 1/2-bit builds |
+| Salad / Golem / Qubic | — | — | — | no Apple Silicon support at all |
+
+The user wanted "the real DeepSeek / latest Qwen / Kimi3" — none of the
+*real* flagship models fit: DeepSeek-V4 2-bit is 96–106 GB, Kimi K3 is
+2.81T params (~700 GB even at 2-bit). The official 1-bit Qwen
+(Qwen3-30B-A3B-Bitnet, 2025) has been pulled from HuggingFace (404). The
+**latest 2-bit model that fits** is the Qwen3.6-35B-A3B 2-bit build.
+
+## Memory budget (weights + KV cache + runtime)
+
+Model config (verified from config.json): 40 layers, full-attention every
+4 layers (10 full-attn layers), hidden 2048, 2 KV heads, head_dim 256.
+
+KV cache per token (fp16): 2 (K+V) × 2 heads × 256 dim × 2 bytes × 10
+attn layers = 20 KB/token. Halved with q8_0 KV-cache quantization.
+
+| Context | KV fp16 | KV q8_0 |
+|---|---|---|
+| 8k | 0.17 GB | 0.08 GB |
+| 32k | 0.67 GB | 0.34 GB |
+| 128k | 2.68 GB | 1.34 GB |
+| 256k | 5.37 GB | 2.68 GB |
+
+Total budget at 128k context, q8 KV: ~11.7 GB weights + 1.34 GB KV +
+~3 GB runtime/OS = **~16 GB of 32 GB — comfortable headroom** (leaves
+room for the tier0 scan and system). Even 256k context with q4 KV cache
+stays at ~16 GB. Reproduce with `./fit_check.py`.
+
+## How to run
+
+```bash
+# MLX path (fastest on Apple Silicon)
+pip install --upgrade mlx-lm        # (or use the repo venv: uv venv .venv)
+python - <<'EOF'
+from mlx_lm import load, generate
+model, tokenizer = load("majentik/Qwen3.6-35B-A3B-RotorQuant-MLX-2bit")
+response = generate(model, tokenizer, prompt="hello", max_tokens=100)
+print(response)
+EOF
+```
+
+Ollama path (KV-cache quantized, matches the model card's recommendation):
+
+```bash
+OLLAMA_KV_CACHE_TYPE=q8_0 OLLAMA_FLASH_ATTENTION=1 ollama run \
+    hf.co/majentik/Qwen3.6-35B-A3B-RotorQuant-MLX-2bit
+```
+
+(If the Ollama registry import isn't available for this tag, the MLX
+path above is the primary route.)
+
+## Status
+
+- [x] Research complete (2026-08-03)
+- [ ] Model downloaded + smoke-tested (pending — do not run during the
+      tier0 GPU scan; interactive use is fine)
+- [ ] Benchmarks (tokens/s, memory footprint at 32k/128k ctx)
