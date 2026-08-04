@@ -1,0 +1,82 @@
+# Research notes — fact-checks & model landscape (2026-08-03/04)
+
+Everything below was verified live against HuggingFace/GitHub APIs, not from
+memory. Dates are 2026-08-04 unless noted.
+
+## "Qwen3.8" does not exist
+
+- HF search for `Qwen3.8` returns exactly one thing:
+  `Ma7ee7/Qwen3.8_4B_Distilled` — a random uploader's finetune of
+  Qwen3-4B-Thinking, arbitrarily *renamed* "Qwen3.8". 1 like, 56 downloads.
+- Qwen's official org, newest first: Qwen3-ASR (speech, Jul 22) →
+  Qwen-AgentWorld-35B-A3B (world model, Jun 25) → Qwen3.5/3.6 line
+  (Apr–Jun 2026). The newest real LLM generation is **Qwen3.6**
+  (Qwen3.6-27B dense; Qwen3.6-35B-A3B MoE — 5.9M downloads).
+- `Qwen/Qwen3.6-35B-A3B` official config: `qwen3_5_moe`, 40 layers,
+  hidden 2048, 256 experts / 8 active, 262 144 ctx, multimodal.
+
+## Escha-W2 (2-bit Qwen3.6-35B-A3B) fact-check
+
+The Ciru Inference Lab report (llm.ciru.ai/research/escha-vs-35b) claims a
+2-bit 12.3 GB build "leads the released 35B field".
+
+- **Real**: `EschaLabs/Qwen3.6-35B-A3B-Escha-W2` (Apache-2.0, 2 682
+  downloads, Jul 30 2026). 2/3-bit mixed experts + int8 trunk, 12.3 GB
+  verified from the repo file listing.
+- **Numbers conflict**: the report says HumanEval+ 90.9; Escha's own model
+  card says **92.07**. Same model, same benchmark, two figures.
+- **"Leads the field" is a dead heat**: per the report itself, 90.9 vs 90.24
+  (Chadrock v2) on n=164 tasks — within EvalPlus sampling error (±2–3 pp).
+  On MBPP+ Escha actually trails (75.7 vs 77). The #1 rank rests on their
+  private "HermesAgent-20" suite.
+- **Cannot run on this Mac**: custom `eschamoe` quant (no llama.cpp kernel —
+  GitHub search for `eschamoe` = 0 repos), runtimes are NVIDIA/Linux-only
+  (sm_80–sm_120, no macOS build). No path exists to run Escha on Apple
+  Silicon from anyone.
+- Verdict: direction plausible (2-bit MoE + int8 trunk ≈ near Q4), specific
+  numbers = unverified vendor claims.
+
+## Kimi K3 — why "GGUF first, then quant" breaks at 2.78T
+
+- Official: 2.8T params, KDA attention + AttnRes, 896 experts / **16 active**,
+  1M ctx, MXFP4-class weights; checkpoint = **1.56 TB** (verified: 118 files
+  on HF). "World's first open 3T-class model."
+- The fp16 intermediate for a textbook convert would be ~5.5 TB. Real K3
+  GGUFs are **direct-packed** (no fp16 step): GrEarl Q2_K ≈ 930 GB,
+  prometheusAIR REAP55-pruned IQ1_M ≈ 340 GB.
+- Toolchain not merged: K3 arch (KDA) is pending in ggml-org PR #26185 +
+  unsloth fork PR #48. Stock llama.cpp/Ollama can't load K3 GGUFs today.
+- Only small-RAM path: `kimi-k3-in-c` (FareedKhan-dev, 1 217★) — 176 KB C99
+  engine streaming MXFP4 experts from NVMe on 8 GB RAM. CPU-only, no Mac GPU
+  build; single-digit tok/s class. Fun, not a daily driver.
+- Bottom line: K3 physically cannot fit this Mac in any format.
+
+## bartowski — who is the converter
+
+- Individual, not a company. His own HF profile: "Senior Machine Learning
+  Engineer at Red Hat". Most prolific/trusted GGUF converter in the local
+  LLM scene since 2023: full quant ladders, imatrix-calibrated low-bit
+  quants, benchmark tables, own llama.cpp fork.
+- Caveat: one person, self-measured numbers, no org behind it. Still the
+  community reference for GGUF quality.
+
+## Alternatives that DO fit this Mac (for the record)
+
+| Model | Quant/size | Notes |
+|---|---|---|
+| **Qwen3.6-35B-A3B** (chosen) | bartowski Q3_K_XL 18.2 GB | thinking + tools, 64K ctx |
+| Qwen3.6-35B-A3B | Q4_K_M 21–22 GB (unsloth/bartowski) | max quality, ~32K ctx |
+| Gemma-4-26B-A4B (Google) | Q4_K_M 16.9 GB | Apache-2.0, Jul 2026, 4B-active MoE, 1.4M downloads |
+| Ornith-1.0-35B (DeepReinforce) | Q4_K_M 22.1 GB | MIT, Qwen3.5-MoE-based; tight fit |
+| Gemma-4-31B (Google) | Q4_K_M 18.3 GB | dense; slower than A4B |
+
+Not possible: DeepSeek V4-Flash (GGUF repo is a placeholder — no weight
+files; even real, 400 GB+), Kimi K3 (above), Qwen-AgentWorld (it's an
+environment-simulator world model, not a coder).
+
+## Local model progression on this host
+
+huihui Q2_K (worst — degenerate thinking loops, wrong math, empty content)
+→ qwen3.6:27b (reliable, no thinking config fight)
+→ qwen3-coder:64k (Q4_K_M, great code, NO thinking, template hack for tools)
+→ **qwen36-35b-a3b:q3kxl** (current — thinking + tools, 64K, 19 GB)
