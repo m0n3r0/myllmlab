@@ -80,3 +80,17 @@ huihui Q2_K (worst — degenerate thinking loops, wrong math, empty content)
 → qwen3.6:27b (reliable, no thinking config fight)
 → qwen3-coder:64k (Q4_K_M, great code, NO thinking, template hack for tools)
 → **qwen36-35b-a3b:q3kxl** (current — thinking + tools, 64K, 19 GB)
+
+## Re-verification 2026-08-05
+
+Landscape re-checked against current sources (release trackers, 2026 local-LLM
+roundups for 32 GB Macs): no new open-weight releases landed since the
+2026-08-03/04 research, and the pick stands. External consensus independently
+matches it: Qwen3.6-35B-A3B is the reference "best local coder on 32 GB Mac"
+across 2026 roundups; the runner-ups are the same ones listed above
+(Qwen3.6-27B Q6_K dense, Gemma-4-26B-A4B / Gemma-4-31B, gpt-oss-20b for
+tool-call cleanliness). Nothing in the not-possible class changed: DeepSeek V4,
+Kimi K3, and Qwen3.5-122B still exceed this host by an order of magnitude;
+Escha-W2 still has no Apple Silicon runtime. Next re-check trigger: a new
+open-weight release in the 20–40B class (any Qwen3.7/Gemma refresh, or a
+merged llama.cpp KDA/eschamoe kernel).
