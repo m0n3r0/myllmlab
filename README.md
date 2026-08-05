@@ -185,11 +185,17 @@ settled on a cleaner, verified setup (all findings documented in `docs/`):
 | [scripts/Modelfile.qwen36-q3kxl](scripts/Modelfile.qwen36-q3kxl) | Working Modelfile for `qwen36-35b-a3b:q3kxl` |
 | [scripts/watch_pull.sh](scripts/watch_pull.sh) | PID-agnostic pull-completion watcher (verified 9/9) |
 
-Installed models (`ollama list`, 2026-08-04):
+Installed models (`ollama list`, 2026-08-05):
 
 - `qwen36-35b-a3b:q3kxl` — **current default for long coding** (thinking + tools, 64K ctx, 19 GB load)
 - `qwen3-coder:64k` — previous pick (Q4_K_M, no thinking, template hack)
-- `qwen3.6:27b`, `hf.co/huihui-ai/…:Q2_K` (hardened), `qwen2.5:7b`, `llama3.2:3b`, `snowflake-arctic-embed2`
+- `qwen3.6:27b`, `qwen2.5:7b`, `llama3.2:3b`, `snowflake-arctic-embed2`
+
+Pruned 2026-08-05 (~73 GB reclaimed): `hf.co/huihui-ai/…:Q2_K` (degenerate —
+see RESEARCH-NOTES progression), the HF-cache Qwen3.6-27B GGUF + UD-MLX-4bit
+duplicates of `qwen3.6:27b`, and the local `models/Qwen3.6-35B-A3B-4bit` MLX
+copy (GGUF/Ollama is the production path; re-download if the MLX comparison
+is ever run).
 
 Run it in Hermes: `/model qwen36-35b-a3b:q3kxl` (or
 `hermes -m qwen36-35b-a3b:q3kxl --provider "Local (localhost:11434)"`).
