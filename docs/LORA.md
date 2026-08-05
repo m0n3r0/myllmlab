@@ -72,6 +72,10 @@ $V/mlx_lm.lora --train --model mlx-community/Llama-3.2-3B-Instruct-4bit \
 
 Success = falling train loss and an `adapters.safetensors` written at iter 20.
 
+**Validated 2026-08-05 on this host**: val loss 2.489 → 0.746, train loss
+2.212 → 0.779, ~360 tok/s training throughput, peak memory 2.03 GB,
+`adapters.safetensors` written (1.737M trainable params, 0.054% of the 3B).
+
 ## Notes
 
 - LoRA on a **quantized** base (QLoRA) is the default here — base stays 4-bit,
