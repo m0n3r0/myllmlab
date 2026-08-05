@@ -165,7 +165,31 @@ Notes:
   different use case from the clean Apache-2.0 MLX build. Check the
   license (huihui-ai builds are typically llama.cpp-permissive, but
   verify on the model card before redistribution).
-- Same deferral applies: nothing is downloaded or measured yet. The GPU
-  is free (tier0 scan stopped 2026-08-03 at 80.2%, checkpoint
-  `runs/tier0/scan.ckpt`), so download + benchmark can run whenever
-  you give the go-ahead.
+- Same base model as the MLX pick, measured on this host (2026-08-03):
+  ~47 tok/s generation, 14 GB RAM, 100% GPU (see "Token speed" above) —
+  the GGUF path is the recommended one and is already verified end-to-end
+  via `smoke_test.sh`; the MLX 2-bit build remains an optional follow-up.
+
+---
+
+## Current state (2026-08-04) — the GGUF path is the production setup
+
+The decision record above traces the huihui Q2_K era. Since then the host
+settled on a cleaner, verified setup (all findings documented in `docs/`):
+
+| Doc | What's in it |
+|---|---|
+| [docs/QWEN36-35B-A3B-SETUP.md](docs/QWEN36-35B-A3B-SETUP.md) | Current model: Qwen3.6-35B-A3B (bartowski Q3_K_XL, 18.2 GB), how to run, verified results, offline-install workaround |
+| [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Every failure mode hit (400s, template hacks, CDN throttle, tail EOFs, server HTTP wedge) + fixes |
+| [docs/RESEARCH-NOTES.md](docs/RESEARCH-NOTES.md) | Fact-checks: "Qwen3.8" doesn't exist, Escha-W2, Kimi K3 GGUF reality, bartowski identity, alternatives |
+| [scripts/Modelfile.qwen36-q3kxl](scripts/Modelfile.qwen36-q3kxl) | Working Modelfile for `qwen36-35b-a3b:q3kxl` |
+| [scripts/watch_pull.sh](scripts/watch_pull.sh) | PID-agnostic pull-completion watcher (verified 9/9) |
+
+Installed models (`ollama list`, 2026-08-04):
+
+- `qwen36-35b-a3b:q3kxl` — **current default for long coding** (thinking + tools, 64K ctx, 19 GB load)
+- `qwen3-coder:64k` — previous pick (Q4_K_M, no thinking, template hack)
+- `qwen3.6:27b`, `hf.co/huihui-ai/…:Q2_K` (hardened), `qwen2.5:7b`, `llama3.2:3b`, `snowflake-arctic-embed2`
+
+Run it in Hermes: `/model qwen36-35b-a3b:q3kxl` (or
+`hermes -m qwen36-35b-a3b:q3kxl --provider "Local (localhost:11434)"`).
