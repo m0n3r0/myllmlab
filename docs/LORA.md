@@ -1,0 +1,87 @@
+# LoRA / QLoRA fine-tuning on this Mac (MLX path)
+
+Ollama/llama.cpp cannot fine-tune — **MLX is the only local LoRA path** on this
+host (`mlx-lm` 0.31.3 in `.venv-mlx`, supports `lora`/`dora`/`full`, quantized
+base = QLoRA, and the `qwen3_5_moe` arch of our 35B-A3B production model).
+
+## Memory budget (32 GB unified memory)
+
+LoRA trains only the adapter matrices (rank 8–16, tens of MB) — but the full
+base weights must be resident, plus activations. Batch 1, `--grad-checkpoint`:
+
+| Base model (MLX 4-bit) | Weights | Training total | Verdict |
+|---|---|---|---|
+| Llama-3.2-3B (smoke test) | ~2 GB | ~6 GB | trivial |
+| Qwen3.6-35B-A3B-4bit (production match) | ~19 GB | ~24–26 GB | **fits, tight** — `--num-layers 8`, `--max-seq-length 512`; **PRUNED 2026-08-05, do not re-download** (see policy below) |
+| Qwen3.6-27B dense 4-bit | ~15 GB | ~22–25 GB | fits; dense = slower per step than the MoE; **also pruned** |
+
+**Pruned-model policy (operator decision, 2026-08-05):** models deleted in the
+2026-08-05 prune (35B-A3B MLX-4bit, 27B MLX/GGUF) are NOT re-downloaded. LoRA
+work runs on models currently on disk or on a deliberately chosen *new* base —
+never on a silent re-pull of a pruned one.
+
+Rules: adapters on the top `--num-layers` only (8–16 is plenty for style/format
+adaptation), short sequences for training, close everything else (the tier0
+scan, browsers) while training anything ≥ 27B.
+
+## The loop
+
+```bash
+V=~/llm-lab/.venv-mlx/bin
+
+# 1. Pick an MLX base model (GGUF from Ollama does NOT work here).
+#    Per the pruned-model policy, choose a NEW base deliberately — e.g.:
+#    $V/hf download mlx-community/<chosen-model>-4bit
+BASE=mlx-community/<chosen-model>-4bit
+
+# 2. Prepare data: {train,valid,test}.jsonl, one {"text": ...} per line
+#    (tiny working example: lora/data/)
+
+# 3. Train (QLoRA on the quantized base)
+$V/mlx_lm.lora --train \
+  --model "$BASE" \
+  --data lora/data \
+  --fine-tune-type lora \
+  --num-layers 8 --batch-size 1 --max-seq-length 512 \
+  --grad-checkpoint \
+  --learning-rate 1e-5 --iters 600 \
+  --adapter-path lora/adapters
+
+# 4. Fuse adapters into a standalone model
+$V/mlx_lm.fuse --model "$BASE" \
+  --adapter-path lora/adapters \
+  --save-path lora/fused-model
+
+# 5a. Serve the fused model (MLX-native)
+$V/mlx_lm.server --model lora/fused-model --port 8080
+
+# 5b. OR convert back to GGUF for Ollama/Hermes (optional):
+#     fuse with --de-quantize first, then llama.cpp convert_hf_to_gguf.py,
+#     then `ollama create` (same offline-import path as QWEN36-35B-A3B-SETUP.md)
+```
+
+## Smoke test (validated pipeline, cheap to re-run)
+
+`lora/data/` holds 64 synthetic arithmetic examples. With the 3B model:
+
+```bash
+$V/mlx_lm.lora --train --model mlx-community/Llama-3.2-3B-Instruct-4bit \
+  --data lora/data --num-layers 4 --batch-size 1 --iters 20 \
+  --adapter-path /tmp/lora-smoke
+```
+
+Success = falling train loss and an `adapters.safetensors` written at iter 20.
+
+## Notes
+
+- LoRA on a **quantized** base (QLoRA) is the default here — base stays 4-bit,
+  adapters train in higher precision. Quality loss vs full fine-tune is minor
+  for adaptation tasks.
+- `--resume-adapter-file` continues an interrupted run.
+- **Pruned models stay pruned** (policy, 2026-08-05): the 19 GB 35B-A3B MLX
+  base and the 27B MLX/GGUF copies were deliberately deleted; do not re-pull
+  them. If a full-size LoRA base is ever wanted, choose and download a fresh
+  model explicitly (~80 min per 19 GB at this line's ~4 MB/s HF throttle;
+  queue after any in-flight Ollama pull — the throttle is per-IP).
+- Fine-tuning data quality is the whole game; the arithmetic set is a pipeline
+  test, not a useful adapter.
