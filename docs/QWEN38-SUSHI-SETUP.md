@@ -64,6 +64,33 @@ Point any OpenAI-compatible client at `http://127.0.0.1:12345/v1`.
 `sushi launch <agent>` wires up coding agents (claude, codex, hermes,
 aider, …) against the local server automatically.
 
+## Other Sushi packs on this 32 GB Mac? (investigated 2026-10-10)
+
+Sushi's whole catalog is six packs; engine support is pack-specific (it does
+not load arbitrary MLX/GGUF models — that is what Unsloth Studio / Ollama
+cover). Fit on 32 GB:
+
+| Pack | Weights | Stated req. | 32 GB verdict |
+|---|---|---|---|
+| **Qwen3.8-Flash-Next-Sushi-2bpw** (ours) | 35.0 GiB | 48 GB, or **32 GB streamed** | YES — the only documented 32 GB path |
+| Qwen3.8-Flash-Next-Sushi-2.6bpw | 44.0 GiB | 64 GB+ | Maybe — see below |
+| Qwen3.8-Flash-Next-Sushi-3bpw | 49.3 GiB | 64 GB+ | Impractical |
+| Qwen3.8-Flash-Next-Sushi-4bpw | 63.7 GiB | 96 GB+ | No |
+| MiMo-V2.6-Flash-Sushi-2.3bpw | 83.6 GiB | 128 GB | No |
+| GLM-5.3-Flash-Sushi-2.4bpw | 90.0 GiB | 128 GB | No |
+
+Why 2.6bpw is the only "maybe": all Qwen3.8 packs share the **same 8-bit
+dense trunk** (attention, embedding, lm_head) — only the routed experts
+differ in size, and experts are exactly what SSD-streaming fetches on
+demand. So the resident floor (trunk + KV + expert cache ≈ 18 GiB) is
+identical; the author confirmed 2.6bpw streams on 48 GB, "way slower than
+2bpw". On 32 GB it should load with the same `--ssd-budget-gb 18` recipe,
+at roughly ~30% more expert bytes per token read (expect ~13–18 tok/s).
+Blockers on this host: disk (the 2.6bpw pack is ~74 GiB and cannot coexist
+with the 65 GiB 2bpw pack in current free space) and speed. Quality gain
+per the model card: KLD 0.208 → 0.136. Verdict: stick with 2bpw on 32 GB;
+2.6bpw is the upgrade path if RAM or disk grows.
+
 ## Expected performance (M1 Max 32 GB, SSD-bound)
 
 From the author's post on the same chip/RAM: **~20–24 tok/s typical,
