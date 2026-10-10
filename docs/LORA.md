@@ -55,9 +55,12 @@ $V/mlx_lm.fuse --model "$BASE" \
 # 5a. Serve the fused model (MLX-native)
 $V/mlx_lm.server --model lora/fused-model --port 8080
 
-# 5b. OR convert back to GGUF for Ollama/Hermes (optional):
+# 5b. OR convert back to GGUF for serving elsewhere (optional):
 #     fuse with --de-quantize first, then llama.cpp convert_hf_to_gguf.py,
-#     then `ollama create` (same offline-import path as QWEN36-35B-A3B-SETUP.md)
+#     then `ollama create` with a Modelfile pointing at the GGUF (offline
+#     import — no registry pull needed). Note: the Sushi engine only loads
+#     its own packs, so a fused MLX model serves via mlx_lm.server (5a),
+#     not via sushi.
 ```
 
 ## Smoke test (validated pipeline, cheap to re-run)

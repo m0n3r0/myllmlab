@@ -1,2 +1,0 @@
-FROM /Users/user/.ollama/models/blobs/sha256-1451710903a99bfe99edb7b4de3f12ae80e0ef4d90cd6c64c774a4bde8b7f8ad
-PARAMETER num_ctx 65536

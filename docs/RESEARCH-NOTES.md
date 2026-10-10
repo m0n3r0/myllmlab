@@ -3,7 +3,22 @@
 Everything below was verified live against HuggingFace/GitHub APIs, not from
 memory. Dates are 2026-08-04 unless noted.
 
-## "Qwen3.8" does not exist
+> **2026-10-10 addendum — this record is superseded.** Two things aged out:
+>
+> 1. **"Qwen3.8 does not exist" (below) is no longer true.** `Qwen/Qwen3.8-Flash-Next`
+>    is a real, current official release, and `beamster/*-Sushi-*bpw` packs of
+>    it ship for Apple Silicon. The 2026-08 search was correct *at the time*
+>    (only a renamed 4B distill existed); the model line moved on.
+> 2. **The production pick changed.** The host now runs
+>    `Qwen3.8-Flash-Next-Sushi-2bpw` on the Sushi engine (SSD-streamed, fits
+>    32 GB) — see README.md and docs/QWEN38-SUSHI-SETUP.md. The
+>    Qwen3.6-35B-A3B/Ollama stack below is retired; its docs were purged
+>    (git history).
+>
+> What still holds: the "not possible on 32 GB" class (DeepSeek V4, Kimi K3,
+> Escha-W2's missing Apple runtime), and the per-IP HF CDN throttle notes.
+
+## "Qwen3.8" does not exist  *(true as of 2026-08-04; superseded — see addendum)*
 
 - HF search for `Qwen3.8` returns exactly one thing:
   `Ma7ee7/Qwen3.8_4B_Distilled` — a random uploader's finetune of
@@ -79,7 +94,10 @@ environment-simulator world model, not a coder).
 huihui Q2_K (worst — degenerate thinking loops, wrong math, empty content)
 → qwen3.6:27b (reliable, no thinking config fight)
 → qwen3-coder:64k (Q4_K_M, great code, NO thinking, template hack for tools)
-→ **qwen36-35b-a3b:q3kxl** (current — thinking + tools, 64K, 19 GB)
+→ qwen36-35b-a3b:q3kxl (thinking + tools, 64K, 19 GB)
+→ **Qwen3.8-Flash-Next-Sushi-2bpw on Sushi** (current, 2026-10-10 —
+SSD-streamed 2 bpw EXL3 experts, MTP, ~20–24 tok/s expected; engine switch:
+Ollama/GGUF → Sushi)
 
 ## Re-verification 2026-08-05
 
