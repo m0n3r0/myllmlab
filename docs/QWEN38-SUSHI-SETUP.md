@@ -68,7 +68,12 @@ a browser UI at the printed URL. `/bye` exits.)
 
 Point any OpenAI-compatible client at `http://127.0.0.1:12345/v1`.
 `sushi launch <agent>` wires up coding agents (claude, codex, hermes,
-aider, …) against the local server automatically.
+aider, …) against the local server automatically — agents run from their
+own home under `~/.sushi/<agent>/`, so your usual config is untouched.
+For an existing Hermes install instead, add a provider with
+`base_url: http://127.0.0.1:12345/v1`,
+model `beamster/Qwen3.8-Flash-Next-Sushi-2bpw`, `context_length` matching
+the server's `--ctx-size` (32768 with the author recipe); no API key.
 
 ## Other Sushi packs on this 32 GB Mac? (investigated 2026-10-10)
 
