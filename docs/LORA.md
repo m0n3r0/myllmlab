@@ -39,12 +39,14 @@ V=~/llm-lab/.venv-mlx/bin
 BASE=mlx-community/<chosen-model>-4bit
 
 # 2. Prepare data: {train,valid,test}.jsonl, one {"text": ...} per line
-#    (tiny working example: lora/data/)
+#    (the old lora/data/ example fixture was purged 2026-10-10 — git
+#    history, or regenerate a synthetic set, or use Studio's data-designer)
+DATA=<your-data-dir>
 
 # 3. Train (QLoRA on the quantized base)
 $V/mlx_lm.lora --train \
   --model "$BASE" \
-  --data lora/data \
+  --data "$DATA" \
   --fine-tune-type lora \
   --num-layers 8 --batch-size 1 --max-seq-length 512 \
   --grad-checkpoint \
@@ -69,11 +71,28 @@ $V/mlx_lm.server --model lora/fused-model --port 8080
 
 ## Smoke test (validated pipeline, cheap to re-run)
 
-`lora/data/` holds 64 synthetic arithmetic examples. With the 3B model:
+The 64-example synthetic arithmetic fixture (`lora/data/`) was purged
+2026-10-10 (git history). Regenerate an equivalent set:
+
+```bash
+python3 -c "
+import json, random, pathlib
+random.seed(0)
+d = pathlib.Path('/tmp/lora-data'); d.mkdir(exist_ok=True)
+for name, n in [('train',48), ('valid',8), ('test',8)]:
+    rows = []
+    for _ in range(n):
+        a, b = random.randint(2,99), random.randint(2,99)
+        rows.append({'text': f'Q: what is {a} times {b}?\nA: {a} times {b} is {a*b}.'})
+    (d/f'{name}.jsonl').write_text(''.join(json.dumps(r)+'\n' for r in rows))
+"
+```
+
+Then, with the 3B model:
 
 ```bash
 $V/mlx_lm.lora --train --model mlx-community/Llama-3.2-3B-Instruct-4bit \
-  --data lora/data --num-layers 4 --batch-size 1 --iters 20 \
+  --data /tmp/lora-data --num-layers 4 --batch-size 1 --iters 20 \
   --adapter-path /tmp/lora-smoke
 ```
 

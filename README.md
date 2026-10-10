@@ -92,4 +92,3 @@ The headless/scriptable LoRA alternative (raw `mlx-lm`, validated on-host):
 | [docs/LORA.md](docs/LORA.md) | LoRA/QLoRA via raw MLX (headless path) |
 | `setup.sh` | One-shot install: brew sushi + model pull |
 | `smoke_test.sh` | Sushi server health + real-prompt speed check |
-| `lora/data/` | Tiny working train/valid/test set for the LoRA pipeline |
