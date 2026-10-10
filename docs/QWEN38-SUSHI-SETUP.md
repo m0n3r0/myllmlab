@@ -75,6 +75,14 @@ For an existing Hermes install instead, add a provider with
 model `beamster/Qwen3.8-Flash-Next-Sushi-2bpw`, `context_length` matching
 the server's `--ctx-size` (32768 with the author recipe); no API key.
 
+Agent choice (checked 2026-10-10): Sushi has no "official" agent — the
+server normalizes Qwen3.8's XML tool-call dialect for every API, so pick
+by UX. Most upstream-tested: Claude Code, Codex, omp, opencode (CHANGELOG
+fixes). Installed on this host: hermes, opencode, grok → start with
+`sushi launch hermes`; fall back to `sushi launch opencode` if tool
+calling misbehaves. The old Hermes `reasoning_effort` 400s were
+Ollama-side; Sushi accepts off→max (incl. xhigh) on every API.
+
 ## Other Sushi packs on this 32 GB Mac? (investigated 2026-10-10)
 
 Sushi's whole catalog is six packs; engine support is pack-specific (it does
