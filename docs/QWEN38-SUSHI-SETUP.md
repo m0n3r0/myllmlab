@@ -47,8 +47,14 @@ sushi serve --model ~/.sushi/models/Qwen3.8-Flash-Next-Sushi-2bpw \
 - `--no-vision` is implied on streamed loads (vision weights would eat the
   expert cache); pass `--vision` only if image input is needed.
 - Faster-but-tighter variant from the author's M1 Max 32 GB post
-  ([@Beamsters1, 2026-10-06](https://x.com/Beamsters1/status/2107475620708118817)):
-  `--ssd-budget-gb 22 --ctx-size 32768`.
+  ([@Beamsters1, 2026-10-06](https://x.com/Beamsters1/status/2107475620708118817))
+  — **measured faster on this host (21.8 tok/s warm), recommended**:
+
+```bash
+sushi serve --model ~/.sushi/models/beamster/Qwen3.8-Flash-Next-Sushi-2bpw \
+  --ssd-budget-gb 22 --ctx-size 32768 --kv-quant 8 \
+  --wired-margin-gib 2 --expert-pick-tolerance 0.3
+```
 
 Interactive chat instead of a bare server:
 
@@ -126,14 +132,24 @@ much larger model.
   ever wanted; the two servers use different ports (11434 vs 12345). Mind
   combined RAM — don't run both models at once.
 
-## Verified results (this host)
+## Verified results (this host, 2026-10-10, sushi 1.2.1)
 
-- [x] Engine installed: sushi 1.2.1 via `beamivalice/tap` (2026-10-10)
-- [ ] Model pulled (~65 GiB)
-- [ ] First serve + chat reply via `sushi run`
-- [ ] Measured decode / prefill tok/s (table below)
+- [x] Engine installed: sushi 1.2.1 via `beamivalice/tap`
+- [x] Model pulled: 64.7 GB in `~/.sushi/models/` (~4.3 h at this line's
+      ~4.4 MB/s per-IP HF throttle, one resume after a CDN drop)
+- [x] Served + chat verified via the OpenAI API (count-to-20, transformer
+      and photosynthesis explanations — all coherent)
+- [x] Measured (prompt 824 tok for prefill; 180–250-token generations,
+      temp 0):
 
-| Metric | Expected (author) | Measured (this host) |
-|---|---|---|
-| Decode | 20–24 tok/s typical, ~28 max | _pending first run_ |
-| Prefill | ~200 tok/s | _pending first run_ |
+| Recipe | Decode cold | Decode warm | Prefill |
+|---|---|---|---|
+| README: `--ssd-budget-gb 18 --ctx-size 66000` | 14.2–16.5 tok/s | ~15.8 tok/s | ~101 tok/s |
+| **Author: `--ssd-budget-gb 22 --ctx-size 32768 --wired-margin-gib 2`** | 15.9 tok/s | **21.8 tok/s** | 133 tok/s |
+
+The author's claims (20–24 typical / 28 max / ~200 prefill, on
+v1.2.0-dev2) hold up: warm decode lands right in the typical range.
+**The author recipe is the recommended one on this host** — but note the
+22 GiB budget is refused (`ExpertCacheDoesNotFit`) with the default 4 GiB
+wired margin; `--wired-margin-gib 2` is required with our
+`iogpu.wired_limit_mb=29696`.

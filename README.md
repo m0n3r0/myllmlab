@@ -48,8 +48,9 @@ cached experts. OpenAI-compatible API on `http://127.0.0.1:12345`.
 
 Expected speed on this host (author's numbers, same chip/RAM,
 [@Beamsters1 2026-10-06](https://x.com/Beamsters1/status/2107475620708118817)):
-~20–24 tok/s typical decode, ~28 max, ~200 tok/s prefill. Locally measured
-numbers land in the setup doc once the first run completes.
+~20–24 tok/s typical decode, ~28 max, ~200 tok/s prefill. **Measured here
+(2026-10-10): 21.8 tok/s warm decode, 133 tok/s prefill** — details in
+docs/QWEN38-SUSHI-SETUP.md.
 
 ```bash
 ./setup.sh        # installs sushi, pulls the model (~65 GiB download)
