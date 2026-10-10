@@ -30,6 +30,24 @@ memory. Dates are 2026-08-04 unless noted.
 - `Qwen/Qwen3.6-35B-A3B` official config: `qwen3_5_moe`, 40 layers,
   hidden 2048, 256 experts / 8 active, 262 144 ctx, multimodal.
 
+## HF parallel-download attempts on this line (2026-10-10)
+
+Tested while pulling the 64.8 GiB Sushi-2bpw pack:
+
+- Baseline: `sushi pull` (sequential curl) holds a steady **~4.4 MB/s**.
+- `aria2c -x16` on a resolve URL: redirects to the xet-bridge CDN, which
+  serves **0 bytes** to range-parallel clients.
+- `hf download` + hf_xet (`HF_XET_HIGH_PERFORMANCE=1`, single 2.24 GiB
+  file, run solo): 10+ chunk connections establish (AWS xet backends) but
+  sustain **0 B/s** — transfers stall before first byte.
+- Parallel load breaks the working path: during one test, the concurrent
+  sushi stream was killed (`curl (92) HTTP/2 ... CANCEL` at 85% of a file;
+  partial kept, reruns resume).
+
+Verdict: the 2026-08 "per-IP ~4 MB/s throttle" note still holds in the
+Xet era — parallelism on this line adds fragility, not throughput. Use a
+plain resumable `sushi pull`; on failure just rerun it.
+
 ## Escha-W2 (2-bit Qwen3.6-35B-A3B) fact-check
 
 The Ciru Inference Lab report (llm.ciru.ai/research/escha-vs-35b) claims a
