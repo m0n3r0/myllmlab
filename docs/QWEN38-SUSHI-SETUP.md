@@ -79,6 +79,10 @@ much larger model.
 ## Caveats
 
 - **Disk**: the pack is ~65 GiB; keep ≥ 70 GiB free before pulling.
+  (2026-10-10: to make room we deleted the stale 15 GB HF-cache leftover
+  `orcarouter/OrcaSAQ-2-Cyber-27B-Uncensored-GGUF` — never part of this
+  repo's model line — and the 1.3 GB `~/.unsloth/unsloth_qwen3_6_mlx`
+  venv from the July Qwen3.6 era.)
 - **`iogpu.wired_limit_mb` resets at reboot** — re-set it before serving,
   or the load may be refused.
 - **Speed is SSD-limited**: other heavy disk I/O during a session
