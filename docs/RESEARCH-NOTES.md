@@ -30,6 +30,40 @@ memory. Dates are 2026-08-04 unless noted.
 - `Qwen/Qwen3.6-35B-A3B` official config: `qwen3_5_moe`, 40 layers,
   hidden 2048, 256 experts / 8 active, 262 144 ctx, multimodal.
 
+## Sushi legitimacy due-diligence (2026-10-10)
+
+Checked before betting the stack on it. Sources: GitHub API, HF API,
+brew tap, local binary, X (authenticated, via CDP).
+
+**Legit signals**
+
+- `@Beamsters1` (author): X account since **May 2018**, Bangkok; interacts
+  normally with `@ddalcu` (mlx-serve author — the project sushi forks).
+- `github.com/beamivalice/sushi`: created 2026-09-20, **862 commits** by
+  the lead, real day-by-day history; **ddalcu himself has 322 commits** in
+  it; 10 contributors; 190★ / 23 forks; MIT (NOTICE lists ported/vendored
+  code).
+- Independent reproduction in the post's replies: `@_zhibo` measured
+  21.5 tok/s on M1 Max 64 GB with the 2.6bpw pack (v1.1.1) — matches
+  claims; `@joske0000` got real technical support answers.
+- HF org `beamster`: ~3.1k total downloads across 6 packs, honest quality
+  tables (their own KLD chart shows 2bpw worse than bigger packs —
+  no overclaiming).
+- Brew formula pins sha256 and downloads from GitHub releases
+  (v1.0.5→v1.2.1, weekly cadence); `sushi update` verifies SHA-256 +
+  signature before swapping.
+
+**Risk notes (accepted)**
+
+- Binary is **adhoc-signed, not notarized** (`spctl` rejects; no stapled
+  ticket) — normal for brew CLI tools, but Gatekeeper is bypassed by brew.
+  Mitigation: public source + pinned sha256.
+- Project is ~3 weeks old, single lead author, self-reported benchmarks.
+- Pack license: Qwen Community License 1.0 (fine for local use).
+
+Verdict: **legit young OSS project**, not malware indicators; treat like
+any new dependency — pinned versions, watch the repo.
+
 ## HF parallel-download attempts on this line (2026-10-10)
 
 Tested while pulling the 64.8 GiB Sushi-2bpw pack:

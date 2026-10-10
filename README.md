@@ -5,7 +5,7 @@ What actually runs on this host, verified. Two tools, two jobs:
 | Job | Tool | Status |
 |---|---|---|
 | **Frontier inference** (chat, coding agent backend) | [Sushi](https://github.com/beamivalice/sushi) serving `Qwen3.8-Flash-Next-Sushi-2bpw`, SSD-streamed | installed 2026-10-10, model pulling |
-| **Training / fine-tuning / eval / export** (and small-model inference) | [Unsloth Studio](https://github.com/unslothai/unsloth) 2026.10.3, web UI + CLI | **confirmed working by operator 2026-10-10** |
+| **Training / fine-tuning / eval / export** (and small-model inference) | [Unsloth Studio](https://unsloth.ai) ([repo](https://github.com/unslothai/unsloth)) 2026.10.3, web UI + CLI | **confirmed working by operator 2026-10-10** |
 
 Setup details: [docs/QWEN38-SUSHI-SETUP.md](docs/QWEN38-SUSHI-SETUP.md) ·
 [docs/UNSLOTH-STUDIO.md](docs/UNSLOTH-STUDIO.md)

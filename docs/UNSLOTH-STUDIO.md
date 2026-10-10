@@ -7,11 +7,14 @@ operator confirms it works.
 
 ## What it is
 
-[Unsloth Studio](https://github.com/unslothai/unsloth) — a local web UI +
+Unsloth Studio — a local web UI +
 CLI to **run and train** LLMs and diffusion models (GGUF, MLX, FLUX, …).
 Free, Apache-2.0. Train LLM/diffusion/TTS/embedding models with Unsloth's
 low-memory kernels, design datasets, evaluate checkpoints, export to
 GGUF/merged/LoRA formats — all local.
+
+Official sources: site **https://unsloth.ai** · repo
+**https://github.com/unslothai/unsloth** (docs: https://docs.unsloth.ai)
 
 ## This installation
 
