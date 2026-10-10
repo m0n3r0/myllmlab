@@ -82,8 +82,9 @@ numbers land in docs/QWEN38-SUSHI-SETUP.md once the first run completes.
 | Path | What |
 |---|---|
 | [docs/QWEN38-SUSHI-SETUP.md](docs/QWEN38-SUSHI-SETUP.md) | Setup & runbook for the Sushi stack (start here) |
+| [docs/UNSLOTH-STUDIO.md](docs/UNSLOTH-STUDIO.md) | Unsloth Studio (local train/eval/export UI on :8888) — verified install notes |
 | [docs/RESEARCH-NOTES.md](docs/RESEARCH-NOTES.md) | Fact-checks & model landscape, incl. the 2026-10 correction on "Qwen3.8" |
-| [docs/LORA.md](docs/LORA.md) | LoRA/QLoRA fine-tuning via MLX (unaffected by the runtime switch) |
+| [docs/LORA.md](docs/LORA.md) | LoRA/QLoRA fine-tuning via MLX (headless path; Studio is the GUI path) |
 | `setup.sh` | One-shot install: brew sushi + model pull |
 | `smoke_test.sh` | Server health + real-prompt speed check |
 | `lora/data/` | Tiny working train/valid/test set for the LoRA pipeline |

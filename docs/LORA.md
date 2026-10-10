@@ -1,5 +1,9 @@
 # LoRA / QLoRA fine-tuning on this Mac (MLX path)
 
+> **2026-10-10:** Unsloth Studio is now installed on this host and confirmed
+> working — see `docs/UNSLOTH-STUDIO.md`. It is the easier GUI path for
+> LoRA/QLoRA; this document remains the scriptable/headless path.
+
 Ollama/llama.cpp cannot fine-tune — **MLX is the only local LoRA path** on this
 host (`mlx-lm` 0.31.3 in `.venv-mlx`, supports `lora`/`dora`/`full`, quantized
 base = QLoRA, and the `qwen3_5_moe` arch of our 35B-A3B production model).
