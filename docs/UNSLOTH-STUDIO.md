@@ -53,6 +53,26 @@ $U start             # launch a coding agent (Claude, Codex, Hermes, …) agains
 State lives in `~/.unsloth/studio/`: `studio.db`, `runs/`, `outputs/`
 (checkpoints), `exports/`, `rag/`, `data-designer/`, `logs/server/`.
 
+## Limitations on this Mac (32 GB M1 Max)
+
+Confirmed working, within these bounds:
+
+- **MLX/Metal backend only — no CUDA.** Unsloth's headline training
+  speedups are CUDA kernels; here training runs through the bundled MLX
+  stack, so throughput is Apple-Silicon-bound (the on-host LoRA smoke test
+  in `docs/LORA.md` measured ~360 tok/s on a 3B base).
+- **LoRA/QLoRA only for mid-size models.** Budgets (validated on-host, see
+  LORA.md): ~3B base ≈ 6 GB peak (trivial); 35B-class 4-bit base ≈ 24–26 GB
+  (fits, tight — short sequences, `--num-layers 8`, everything else
+  closed). **Full fine-tuning is realistic only for small models.**
+- **Not interchangeable with the Sushi pack.** Studio trains/serves MLX and
+  GGUF models; it cannot load `Qwen3.8-Flash-Next-Sushi-2bpw` (EXL3-Affine
+  is sushi-only), and Sushi cannot train. Fine-tune a smaller MLX base in
+  Studio; serve the frontier model with Sushi.
+- **Shared resources.** Checkpoints/exports compete with the 65 GiB Sushi
+  pack for disk. Never train while Sushi holds 18–22 GiB of wired GPU
+  memory — one big job at a time.
+
 ## How it fits this repo
 
 - **Inference of the frontier model → Sushi** (Qwen3.8-Flash-Next-2bpw,

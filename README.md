@@ -1,13 +1,17 @@
-# LLM Lab — Sushi: Qwen3.8-Flash-Next on Apple M1 Max (32 GB)
+# LLM Lab — proven local LLM stack for Apple M1 Max (32 GB)
 
-Decision record: how this host runs a frontier-class local LLM, and with
-what. **Current answer (2026-10-10): the Sushi engine streaming
-`Qwen3.8-Flash-Next-Sushi-2bpw` from SSD** — a model class that previously
-needed a 48 GB+ Mac, running on our 32 GB one.
+What actually runs on this host, verified. Two tools, two jobs:
+
+| Job | Tool | Status |
+|---|---|---|
+| **Frontier inference** (chat, coding agent backend) | [Sushi](https://github.com/beamivalice/sushi) serving `Qwen3.8-Flash-Next-Sushi-2bpw`, SSD-streamed | installed 2026-10-10, model pulling |
+| **Training / fine-tuning / eval / export** (and small-model inference) | [Unsloth Studio](https://github.com/unslothai/unsloth) 2026.10.3, web UI + CLI | **confirmed working by operator 2026-10-10** |
+
+Setup details: [docs/QWEN38-SUSHI-SETUP.md](docs/QWEN38-SUSHI-SETUP.md) ·
+[docs/UNSLOTH-STUDIO.md](docs/UNSLOTH-STUDIO.md)
 
 This replaces the Ollama/GGUF era (Qwen3.6-35B-A3B Q3_K_XL and earlier).
-The old docs were purged 2026-10-10; they live on in git history if ever
-needed.
+The old docs were purged 2026-10-10; they live on in git history.
 
 ## Host
 
@@ -19,14 +23,9 @@ needed.
 | GPU | 24-core integrated (Metal) |
 | OS | macOS 26.6.2 |
 | GPU wired limit | 29 696 MB (`sysctl iogpu.wired_limit_mb`, resets at reboot) |
-| Runner | **Sushi 1.2.1** (brew `beamivalice/tap/sushi`) |
+| Disk free | tight — the Sushi pack alone is ~65 GiB |
 
-## Current setup
-
-**Engine: [Sushi](https://github.com/beamivalice/sushi)** — a native
-Apple Silicon inference server (fork of ddalcu's mlx-serve) running custom
-EXL3-Affine hybrid "Sushi quants". OpenAI-compatible API on
-`http://127.0.0.1:12345`, plus a built-in terminal/browser chat.
+## Tool 1 — Sushi (inference)
 
 **Model:
 [`beamster/Qwen3.8-Flash-Next-Sushi-2bpw`](https://huggingface.co/beamster/Qwen3.8-Flash-Next-Sushi-2bpw)**
@@ -40,51 +39,57 @@ EXL3-Affine hybrid "Sushi quants". OpenAI-compatible API on
 - Quality: KLD 0.208 / 85.9 % top-1 vs the bf16 checkpoint; 84 % on
   LLMProbe Hard 50 (per the model card)
 - License: Qwen Community License 1.0
-- Disk footprint: ~65 GiB (35 GiB weights + 29.8 GiB 4-bit n-gram table,
-  which stays on SSD and is never loaded into GPU memory)
 
-## How a 48 GB model runs on 32 GB: SSD streaming
+**How a 48 GB model runs on 32 GB:** `--ssd-budget-gb N` keeps N GiB
+resident (trunk + KV cache + expert cache) and streams the remaining routed
+experts from SSD — same replies, at SSD-set speed; the optional
+`--expert-pick-tolerance 0.3` lossy mode skips reads for near-equivalent
+cached experts. OpenAI-compatible API on `http://127.0.0.1:12345`.
 
-The pack is too big to be resident, so Sushi streams the routed experts
-from SSD: `--ssd-budget-gb N` keeps N GiB resident (trunk + KV cache +
-expert cache) and reads the rest per token. Same replies as a resident
-load, at a speed set by the SSD; `--expert-pick-tolerance 0.3` is a small
-lossy mode that skips SSD reads for near-equivalent cached experts.
-
-Run commands, memory tables and caveats:
-**[docs/QWEN38-SUSHI-SETUP.md](docs/QWEN38-SUSHI-SETUP.md)** — or the short
-version:
+Expected speed on this host (author's numbers, same chip/RAM,
+[@Beamsters1 2026-10-06](https://x.com/Beamsters1/status/2107475620708118817)):
+~20–24 tok/s typical decode, ~28 max, ~200 tok/s prefill. Locally measured
+numbers land in the setup doc once the first run completes.
 
 ```bash
 ./setup.sh        # installs sushi, pulls the model (~65 GiB download)
 ./smoke_test.sh   # verifies the server answers and measures tokens/s
 ```
 
-## Why this replaces the Ollama/GGUF line
+## Tool 2 — Unsloth Studio (training), and its limits on this Mac
 
-| | Old (Ollama GGUF) | New (Sushi) |
-|---|---|---|
-| Model | Qwen3.6-35B-A3B (2026-04) | Qwen3.8-Flash-Next (current gen) |
-| Effective quant | Q3_K_XL, 18.2 GB resident | 2 bpw experts, 18 GiB resident + SSD stream |
-| Generation speed | ~47 tok/s (measured) | ~20–28 tok/s expected on this host |
-| Context | 64K practical | 66K default recipe, up to 1M possible |
-| Extras | — | MTP speculative decoding, prompt-lookup decoding, vision tower |
+Web UI on `http://127.0.0.1:8888` (launch the app, or
+`~/.unsloth/studio/unsloth_studio/bin/unsloth studio`) plus a full CLI
+(`train`, `chat`, `inference`, `export`, `eval`). Bundles Metal builds of
+llama.cpp, whisper.cpp, stable-diffusion.cpp and the MLX stack. Full notes:
+[docs/UNSLOTH-STUDIO.md](docs/UNSLOTH-STUDIO.md).
 
-The trade: roughly half the token speed for a much newer, much larger
-model, with thinking and tool-calling kept. Speed on the M1 Max is
-SSD-bound; the author's reference numbers for this exact chip/RAM class
-([@Beamsters1, 2026-10-06](https://x.com/Beamsters1/status/2107475620708118817)):
-~20–24 tok/s typical, ~28 tok/s max, ~200 tok/s prefill. Locally measured
-numbers land in docs/QWEN38-SUSHI-SETUP.md once the first run completes.
+Proven to run here — within these hardware limits:
+
+- **No CUDA**: training runs the MLX/Metal backend; Unsloth's headline
+  CUDA-kernel speedups don't apply. Fine-tuning speed is Apple-Silicon-bound.
+- **32 GB unified memory**: LoRA/QLoRA only, small-to-mid bases. ~3B is
+  trivial (validated: ~6 GB peak); a 35B-class 4-bit base is the ceiling
+  and tight (~24–26 GB, short sequences, everything else closed).
+  **No full fine-tuning of large models.**
+- **Not interchangeable with Sushi packs**: Studio trains/serves MLX and
+  GGUF models; it cannot load the streamed EXL3-Affine 2bpw pack, and Sushi
+  cannot train. Frontier inference stays with Sushi; Studio fine-tunes
+  smaller models.
+- **Shared disk and RAM**: Studio checkpoints/exports compete with the
+  65 GiB Sushi pack for disk; don't train while Sushi holds 18–22 GiB wired.
+
+The headless/scriptable LoRA alternative (raw `mlx-lm`, validated on-host):
+[docs/LORA.md](docs/LORA.md).
 
 ## Repo layout
 
 | Path | What |
 |---|---|
-| [docs/QWEN38-SUSHI-SETUP.md](docs/QWEN38-SUSHI-SETUP.md) | Setup & runbook for the Sushi stack (start here) |
-| [docs/UNSLOTH-STUDIO.md](docs/UNSLOTH-STUDIO.md) | Unsloth Studio (local train/eval/export UI on :8888) — verified install notes |
-| [docs/RESEARCH-NOTES.md](docs/RESEARCH-NOTES.md) | Fact-checks & model landscape, incl. the 2026-10 correction on "Qwen3.8" |
-| [docs/LORA.md](docs/LORA.md) | LoRA/QLoRA fine-tuning via MLX (headless path; Studio is the GUI path) |
+| [docs/QWEN38-SUSHI-SETUP.md](docs/QWEN38-SUSHI-SETUP.md) | Sushi + Qwen3.8-Flash-Next setup & runbook |
+| [docs/UNSLOTH-STUDIO.md](docs/UNSLOTH-STUDIO.md) | Unsloth Studio install, CLI, limitations |
+| [docs/RESEARCH-NOTES.md](docs/RESEARCH-NOTES.md) | Fact-checks & model landscape, incl. the 2026-10 correction on "Qwen3.8" and the HF parallel-download tests |
+| [docs/LORA.md](docs/LORA.md) | LoRA/QLoRA via raw MLX (headless path) |
 | `setup.sh` | One-shot install: brew sushi + model pull |
-| `smoke_test.sh` | Server health + real-prompt speed check |
+| `smoke_test.sh` | Sushi server health + real-prompt speed check |
 | `lora/data/` | Tiny working train/valid/test set for the LoRA pipeline |
