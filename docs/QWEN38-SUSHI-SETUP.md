@@ -52,9 +52,12 @@ sushi serve --model ~/.sushi/models/Qwen3.8-Flash-Next-Sushi-2bpw \
 
 ```bash
 sushi serve --model ~/.sushi/models/beamster/Qwen3.8-Flash-Next-Sushi-2bpw \
-  --ssd-budget-gb 22 --ctx-size 32768 --kv-quant 8 \
+  --ssd-budget-gb 22 --ctx-size 66000 --kv-quant 8 \
   --wired-margin-gib 2 --expert-pick-tolerance 0.3
 ```
+
+(ctx raised from the post's 32768 to 66000: 32k proved too small for
+tool-using sessions — see Caveats. Speed cost is ~1 tok/s.)
 
 Interactive chat instead of a bare server:
 
@@ -73,7 +76,7 @@ own home under `~/.sushi/<agent>/`, so your usual config is untouched.
 For an existing Hermes install instead, add a provider with
 `base_url: http://127.0.0.1:12345/v1`,
 model `beamster/Qwen3.8-Flash-Next-Sushi-2bpw`, `context_length` matching
-the server's `--ctx-size` (32768 with the author recipe); no API key.
+the server's `--ctx-size` (use 66000 for agent sessions); no API key.
 
 Agent choice (checked 2026-10-10): Sushi has no "official" agent — the
 server normalizes Qwen3.8's XML tool-call dialect for every API, so pick
@@ -141,6 +144,12 @@ much larger model.
   mlx-lm/ollama.
 - **Lossy flag**: with `--expert-pick-tolerance` set, outputs differ from
   a resident load. Drop the flag when exactness matters (evals, diffs).
+- **Context too small kills agent sessions (hit 2026-10-11)**: with
+  `--ctx-size 32768`, a tool-using session dies mid-run with
+  `400 (prompt 34438 tokens exceeds ctx_size 32768)` — tool schemas +
+  tool results + thinking eat 32k fast. **Use `--ctx-size 66000` for chat/
+  agent work** (verified: same 23.4 GiB resident at 22 GiB budget, ~19–20
+  tok/s decode). The 32k author recipe is only for max-speed short chats.
 - **Ollama is untouched**: the old GGUF models still run via Ollama if
   ever wanted; the two servers use different ports (11434 vs 12345). Mind
   combined RAM — don't run both models at once.
