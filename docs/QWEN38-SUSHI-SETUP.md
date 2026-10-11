@@ -52,12 +52,11 @@ sushi serve --model ~/.sushi/models/Qwen3.8-Flash-Next-Sushi-2bpw \
 
 ```bash
 sushi serve --model ~/.sushi/models/beamster/Qwen3.8-Flash-Next-Sushi-2bpw \
-  --ssd-budget-gb 22 --ctx-size 66000 --kv-quant 8 \
-  --wired-margin-gib 2 --expert-pick-tolerance 0.3
+  --ssd-budget-gb 18 --ctx-size 66000 --kv-quant 8 --expert-pick-tolerance 0.3
 ```
 
-(ctx raised from the post's 32768 to 66000: 32k proved too small for
-tool-using sessions — see Caveats. Speed cost is ~1 tok/s.)
+(**not** 22 GiB at 66k ctx — that combination gets long prompts
+memory-refused; see Caveats. The 22 GiB recipe works at 32k ctx only.)
 
 Interactive chat instead of a bare server:
 
@@ -148,8 +147,14 @@ much larger model.
   `--ctx-size 32768`, a tool-using session dies mid-run with
   `400 (prompt 34438 tokens exceeds ctx_size 32768)` — tool schemas +
   tool results + thinking eat 32k fast. **Use `--ctx-size 66000` for chat/
-  agent work** (verified: same 23.4 GiB resident at 22 GiB budget, ~19–20
-  tok/s decode). The 32k author recipe is only for max-speed short chats.
+  agent work.** The 32k recipe is only for max-speed short chats.
+- **Big budget + big ctx = admission refusals (hit 2026-10-11)**: with
+  `--ssd-budget-gb 22 --ctx-size 66000`, a 36.5k-token prompt was refused
+  (`[admission] needed=4742 MB available=4342 MB`) — the fat expert cache
+  leaves too little transient prefill workspace. **The documented
+  `--ssd-budget-gb 18` pairing is the reliable one** (19.3 GiB resident,
+  ~6 GB admission headroom, 18 tok/s decode); 22 GiB only works at 32k
+  ctx. Rule: budget and context trade against each other on 32 GB.
 - **Ollama is untouched**: the old GGUF models still run via Ollama if
   ever wanted; the two servers use different ports (11434 vs 12345). Mind
   combined RAM — don't run both models at once.
