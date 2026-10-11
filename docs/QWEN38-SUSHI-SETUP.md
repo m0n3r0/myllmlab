@@ -155,6 +155,16 @@ much larger model.
   `--ssd-budget-gb 18` pairing is the reliable one** (19.3 GiB resident,
   ~6 GB admission headroom, 18 tok/s decode); 22 GiB only works at 32k
   ctx. Rule: budget and context trade against each other on 32 GB.
+- **Session-length ceiling ~50–65k tokens (hit 2026-10-11)**: a long
+  browser-chat session eventually died with
+  `400 (prompt 66272 tokens exceeds ctx_size 66000)`. Raising `--ctx-size`
+  further doesn't help on this host — prefill workspace (~4.7 GB at 36.5k
+  tokens, growing linearly) hits the admission wall before the context
+  limit does; the model's 1M window is unreachable at 32 GB RAM.
+  **Workflows: start a fresh chat, or compact-and-continue** (ask the
+  model to summarize the session state, paste into a new chat — the SSD
+  prefix cache makes the re-prefill cheap). Routinely needing 60k+
+  sessions = the hardware limit talking; the fix is more RAM.
 - **Ollama is untouched**: the old GGUF models still run via Ollama if
   ever wanted; the two servers use different ports (11434 vs 12345). Mind
   combined RAM — don't run both models at once.
