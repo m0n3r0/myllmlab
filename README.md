@@ -4,12 +4,15 @@ Current status: 2026-12-16. Sushi 1.2.1 is installed, but the ~65 GiB
 Qwen3.8 model pack was removed from disk to free space; re-pull it with
 `./setup.sh`. Unsloth Studio 2026.12.9 is installed and working.
 
-Two tools, two jobs:
+Primary tools, two jobs:
 
 | Job | Tool | Status |
 |---|---|---|
 | Frontier inference (chat / agent backend) | Sushi 1.2.1 serving `beamster/Qwen3.8-Flash-Next-Sushi-2bpw`, SSD-streamed | engine installed; model pack not currently on disk (~65 GiB); `./setup.sh` re-pulls |
 | Training / fine-tuning / eval / export (and small-model inference) | Unsloth Studio 2026.12.9 (web UI + CLI) | installed, working |
+
+Strata is a separate alternative inference frontend; see [Strata](docs/STRATA.md).
+It is not a drop-in for the Sushi 2bpw pack.
 
 Docs:
 - [QWEN38-SUSHI-SETUP](docs/QWEN38-SUSHI-SETUP.md) — Sushi setup, the reliable 18 GiB/66k recipe, limits.
@@ -67,12 +70,36 @@ Web UI `http://127.0.0.1:8888`; CLI `train`, `chat`, `inference`, `export`,
 
 The Studio CLI is the scriptable/headless path; no external venv or repo dependency.
 
+## Strata (alternative inference frontend)
+
+Strata (Niko1221/Strata) is a separate local inference app/engine with its own
+model packs. It runs on Apple Silicon via Metal; your M1 Max 32 GB qualifies
+(macOS 15+, you're on 27.2.1). It is not a drop-in for the Sushi 2bpw EXL3
+pack — use Sushi for that pack; use Strata for the models/packs it lists.
+
+- Install: `Strata-0.2.32-macos-arm64.dmg` (~154 MB) from the official releases,
+  drag to Applications, open; the Metal engine is included. Or terminal:
+  `curl .../install.sh` then `strata launch`.
+- 32 GB: unified memory counts once; large models stream experts from the
+  internal SSD (works, slower). The guide measured an M1 Max 34 GB this way.
+  Good fits: Inkling-2-Mini SQ-20 (~19.4 GB) / SQ-15 (~14.3 GB); Qwen4-35B-A3B
+  Balanced (~22.6 GB) if offered; Qwen3.8 Q2_0 (~37.6 GB file) / Coder (~23 GB
+  experts) will stream and are slower. Check the app/plan before downloading.
+- `strata launch --plan` shows what fits/missing. API:
+  `http://127.0.0.1:8080/v1` (OpenAI-compatible), `/v1/messages` (Anthropic),
+  chat page at `/`. Stop/update: `strata launch --stop`,
+  `strata update --check`.
+- Disk: models are large (some Qwen3.8 downloads 66–76 GB) plus prep/draft;
+  keep free space and keep models on the internal SSD. Full details:
+  [STRATA](docs/STRATA.md).
+
 ## Repo layout
 
 | Path | What |
 |---|---|
 | `docs/QWEN38-SUSHI-SETUP.md` | Sushi setup/runbook, reliable recipe, caveats |
 | `docs/UNSLOTH-STUDIO.md` | Studio install/CLI/limits |
+| `docs/STRATA.md` | Strata install/32 GB guidance |
 | `docs/RESEARCH-NOTES.md` | current notes: fits/doesn't fit, pruned policy, download tips |
 | `setup.sh` | install/pull Sushi model |
 | `smoke_test.sh` | Sushi health + speed check |
