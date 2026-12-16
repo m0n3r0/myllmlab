@@ -11,6 +11,8 @@ echo "== 1. confirm the pack is on disk =="
 sushi list | grep -i "qwen3.8-flash-next-sushi-2bpw" \
     || { echo "MODEL NOT PULLED YET — run ./setup.sh"; exit 1; }
 
+echo "wired limit: $(sysctl -n iogpu.wired_limit_mb 2>/dev/null || echo unset) MB (resets at reboot)"
+
 echo
 echo "== 2. start server (if not already up) =="
 if curl -sf "http://127.0.0.1:${PORT}/v1/models" >/dev/null 2>&1; then
@@ -18,7 +20,7 @@ if curl -sf "http://127.0.0.1:${PORT}/v1/models" >/dev/null 2>&1; then
     STARTED=0
 else
     nohup sushi serve \
-        --ssd-budget-gb 18 --ctx-size 66000 --expert-pick-tolerance 0.3 \
+        --ssd-budget-gb 18 --ctx-size 66000 \
         > /tmp/sushi-serve.log 2>&1 &
     STARTED=$!
     echo "started (pid $STARTED), waiting for readiness (model load takes a while)..."

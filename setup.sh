@@ -13,8 +13,8 @@ else
     brew install beamivalice/tap/sushi
 fi
 
-echo "== 2. Disk space check (need ~70 GiB free) =="
-FREE_GIB=$(df -g / | awk 'NR==2 {print $4}')
+echo "== 2. Disk space check (need ~70 GiB free on the home/Data volume) =="
+FREE_GIB=$(df -g "$HOME" | awk 'NR==2 {print $4}')
 echo "free: ${FREE_GIB} GiB"
 if [ "$FREE_GIB" -lt 70 ]; then
     echo "WARNING: less than 70 GiB free — the pack is ~65 GiB. Aborting."
