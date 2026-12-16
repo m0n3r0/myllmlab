@@ -14,7 +14,6 @@ Two tools, two jobs:
 Docs:
 - [QWEN38-SUSHI-SETUP](docs/QWEN38-SUSHI-SETUP.md) — Sushi setup, the reliable 18 GiB/66k recipe, limits.
 - [UNSLOTH-STUDIO](docs/UNSLOTH-STUDIO.md) — Studio install/CLI/limits.
-- [LORA](docs/LORA.md) — optional headless mlx-lm LoRA path (uses `~/llm-lab/.venv-mlx`).
 - [RESEARCH-NOTES](docs/RESEARCH-NOTES.md) — short notes: current picks, what doesn't fit, pruned models, download tips.
 
 This is the current stack. The old Ollama/GGUF and Qwen3.6 era is retired; its
@@ -65,8 +64,8 @@ Web UI `http://127.0.0.1:8888`; CLI `train`, `chat`, `inference`, `export`,
 - Cannot load the Sushi EXL3 pack; Sushi cannot train. Frontier inference =
   Sushi; fine-tune smaller models in Studio.
 - Shares disk/RAM with the Sushi pack; don't run big model loads concurrently.
-- Optional headless LoRA: raw `mlx-lm` via `~/llm-lab/.venv-mlx` (see
-  [LORA](docs/LORA.md)); the Studio CLI is the primary path.
+
+The Studio CLI is the scriptable/headless path; no external venv or repo dependency.
 
 ## Repo layout
 
@@ -74,7 +73,6 @@ Web UI `http://127.0.0.1:8888`; CLI `train`, `chat`, `inference`, `export`,
 |---|---|
 | `docs/QWEN38-SUSHI-SETUP.md` | Sushi setup/runbook, reliable recipe, caveats |
 | `docs/UNSLOTH-STUDIO.md` | Studio install/CLI/limits |
-| `docs/LORA.md` | optional headless mlx-lm LoRA |
 | `docs/RESEARCH-NOTES.md` | current notes: fits/doesn't fit, pruned policy, download tips |
 | `setup.sh` | install/pull Sushi model |
 | `smoke_test.sh` | Sushi health + speed check |

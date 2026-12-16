@@ -71,8 +71,5 @@ State lives in `~/.unsloth/studio/`: `studio.db`, `runs/`, `outputs/`
   its bundled llama.cpp/MLX serve smaller models.
 - **Fine-tuning → Studio's web UI is the easy path**; its CLI is the
   scriptable/headless path. Same 32 GB rules apply either way.
-- **Optional raw mlx-lm loop:** `~/llm-lab/.venv-mlx` (from the older
-  `llm-lab` repo) if you need manual control — see [LORA](LORA.md). If that
-  venv or its bases are absent, use Studio.
 - **Ports:** Studio 8888, Sushi 12345, Ollama 11434 (Ollama has no models
   currently). Don't run big model loads concurrently.
